@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Komiya TCG">
+<meta name="theme-color" content="#EEF1F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1322" media="(prefers-color-scheme: dark)">
+<title>Collection Tomokazu Komiya</title>
+<link rel="apple-touch-icon" id="touchIcon" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/*__BASECSS__*/
+
+/* Komiya: pockets show the real card art. Missing cards are greyed, owned ones get the yellow frame. */
+.pocket{padding:0;justify-content:flex-end;overflow:hidden;border-style:solid}
+.pocket img.cimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(.9)!important;opacity:.5;margin:0;aspect-ratio:auto;image-rendering:auto;transition:opacity .2s}
+.pocket .noimg{position:absolute;inset:0;display:grid;place-items:center;padding:6px;font:600 10px/1.2 var(--f-body);color:var(--muted)}
+.pocket .lbl{position:relative;width:100%;padding:12px 4px 4px;background:linear-gradient(transparent,color-mix(in srgb,var(--page) 92%,transparent) 45%);display:flex;flex-direction:column;gap:2px}
+.pocket .no{position:absolute;top:4px;left:4px;z-index:1;background:color-mix(in srgb,var(--page) 85%,transparent);border-radius:5px;padding:2px 4px;font-size:9px}
+.pocket.own{padding:0;border-width:3px;background:var(--pocket)}
+.pocket.own img.cimg{filter:none!important;opacity:1}
+.pocket.own .lbl{background:linear-gradient(transparent,color-mix(in srgb,var(--frame) 30%,var(--page)) 45%)}
+.gridpg .pocket .nm{font-size:10px}
+.gridpg .pocket .pr{font-size:9px}
+.cardhero{display:grid;grid-template-columns:minmax(0,190px) 1fr;gap:16px;align-items:start}
+.cardhero .big{aspect-ratio:63/88;border-radius:10px;overflow:hidden;background:var(--pocket);display:grid;place-items:center;box-shadow:var(--shadow)}
+.cardhero .big img{width:100%;height:100%;object-fit:cover}
+.cardhero .big span{font-size:12px;color:var(--muted);padding:10px;text-align:center}
+.cardhero h3{margin:0;font:800 26px/1.05 var(--f-display);text-wrap:balance}
+.facts{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+.tag{display:inline-block;font:600 10.5px var(--f-body);padding:2px 7px;border-radius:99px;background:var(--pocket);color:var(--muted);margin-left:4px;vertical-align:middle}
+@media (max-width:420px){.cardhero{grid-template-columns:1fr}.cardhero .big{max-width:220px;margin:0 auto;width:100%}}
+.prow>button img{width:34px;height:48px;object-fit:cover;border-radius:3px;image-rendering:auto;background:var(--pocket)}
+.prow>button{grid-template-columns:34px 1fr auto}
+.prow .t small i{font-style:normal;color:var(--good);font-weight:700}
+.prow.own{border-color:var(--frame)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="row1">
+      <h1 class="brand">Collection Komiya<small id="sub">Les cartes illustrées par Tomokazu Komiya</small></h1>
+      <button class="iconbtn" id="menuBtn" aria-label="Sauvegarde et réglages">☰</button>
+    </div>
+    <div class="progress">
+      <div class="count" id="count">0 <span>/ 0</span></div>
+      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="tools">
+      <div class="search">
+        <input id="q" type="search" placeholder="Pokémon, série ou numéro…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une carte">
+        <select id="sort" aria-label="Trier">
+          <option value="date">Date de sortie</option>
+          <option value="asc">Prix ↑</option>
+          <option value="desc">Prix ↓</option>
+          <option value="name">Nom A→Z</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="hint" id="hint"></p>
+  <div id="list"></div>
+</main>
+<nav class="tabbar" id="tabbar" aria-label="Onglets">
+  <button data-tab="dex"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 17h5"/><circle cx="12" cy="12" r="2.5"/></svg>Cartes</button>
+  <button data-tab="coll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M9.3 3v18M14.7 3v18"/></svg>Ma collection</button>
+  <button data-tab="prix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5A6.5 6.5 0 1 0 17 17.5"/><path d="M4 10.5h9M4 13.5h9"/></svg>Prix</button>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grab"><span></span><button class="iconbtn" id="closeBtn" aria-label="Fermer">✕</button></div>
+  <div id="sheetBody"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const SNAP = /*__DATA__*/;
+</script>
+<script>
+"use strict";
+const API = "https://api.tcgdex.net/v2/fr";
+const LIVE_TTL = 12 * 3600e3;
+const PER_PAGE = 16; // 4×4 binder pages, same binder as Mon Pokédex
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const eur = v => v == null ? "—" : v.toLocaleString("fr-FR", {style:"currency", currency:"EUR", minimumFractionDigits:2});
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today = () => new Date().toISOString().slice(0,10);
+const fdate = d => d ? new Date(d).toLocaleDateString("fr-FR",{month:"long",year:"numeric"}) : "date inconnue";
+
+/* Eras used as filter chips, in release order. */
+const ERA_OF = {"Base":"Wizards","Neo":"Wizards","e-cards":"Wizards","EX":"EX","POP":"EX","Kits du dresseur":"EX",
+  "Diamant & Perle":"DP & Platine","Platine":"DP & Platine","HeartGold SoulSilver":"HGSS","Noir & Blanc":"Noir & Blanc",
+  "XY":"XY","Soleil et Lune":"Soleil & Lune","Épée et Bouclier":"Épée & Bouclier","Écarlate et Violet":"Écarlate & Violet",
+  "Méga-Évolution":"Méga-Évolution","Collection McDonald's":"McDonald's"};
+
+/* ---------- data ---------- */
+const C = SNAP.cards.map((c, i) => {
+  const s = SNAP.sets[c.s];
+  return Object.assign({}, c, {i, set:s.name, serie:s.serie, date:s.date, total:s.total,
+    era: ERA_OF[s.serie] || s.serie || "Autres",
+    key: norm(`${c.name} ${s.name} ${s.serie} ${c.n} ${c.n}/${s.total||""}`)});
+});
+const BY_ID = new Map(C.map(c => [c.id, c]));
+const ERAS = [...new Set(C.map(c => c.era))];
+const TOTAL = C.length;
+const thumb = c => c.img.replace("/high.webp","/low.webp").replace("_hires.png",".png");
+const numLabel = c => c.total && /^\d+$/.test(c.n) ? `${c.n}/${c.total}` : c.n;
+
+/* ---------- storage ---------- */
+const KEY = "komiya.collection.v1", LKEY = "komiya.live.v1", UKEY = "komiya.ui.v1";
+function load(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+let coll = load(KEY, {owned:{}});   // owned[cardId] = {d: "YYYY-MM-DD"}
+let live = load(LKEY, {});           // live[cardId] = {at: ms, p: price}
+let ui = Object.assign({tab:"dex", missingOnly:false, eras:[], sort:"date"}, load(UKEY, {}));
+if (!Array.isArray(ui.eras)) ui.eras = [];
+ui.eras = ui.eras.filter(e => ERAS.includes(e));
+function persist(){ if(!save(KEY, coll)) toast("Impossible d'enregistrer : stockage plein ou bloqué"); }
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+const priceOf = c => live[c.id] ? live[c.id].p : c.p;
+const ownedCount = () => C.reduce((a,c) => a + (coll.owned[c.id] ? 1 : 0), 0);
+function lastUpdate(c){
+  return live[c.id] ? new Date(live[c.id].at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})
+                    : new Date(SNAP.date).toLocaleDateString("fr-FR");
+}
+
+/* ---------- header ---------- */
+function renderStats(){
+  const owned = ownedCount();
+  $("#count").innerHTML = `${owned} <span>/ ${TOTAL}</span>`;
+  $("#barFill").style.width = (owned/TOTAL*100).toFixed(2)+"%";
+  let rest = 0, val = 0, unknown = 0;
+  for (const c of C){
+    const p = priceOf(c);
+    if (coll.owned[c.id]) val += p || 0;
+    else if (p == null) unknown++; else rest += p;
+  }
+  $("#stats").innerHTML =
+    `<span><b>${(owned/TOTAL*100).toFixed(1).replace(".",",")} %</b> complété</span>`+
+    `<span>Valeur ≈ <b>${eur(val)}</b></span>`+
+    `<span>Reste à acheter ≈ <b>${eur(rest)}</b>${unknown?` (+${unknown} sans prix)`:""}</span>`;
+}
+
+/* ---------- tabs & filters ---------- */
+const HINTS = {
+  dex: "Touchez une carte pour l'ajouter à votre collection, touchez-la à nouveau pour la retirer. Appui long pour voir la fiche.",
+  coll: "Touchez une carte pour voir sa fiche.",
+  prix: "Prix « tendance » Cardmarket en euros. Touchez une carte pour voir sa fiche."
+};
+function setTab(t){
+  ui.tab = t; save(UKEY, ui);
+  $$("#tabbar button").forEach(b => { if (b.dataset.tab===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  $("#hint").textContent = HINTS[t];
+  renderChips(); renderList(); window.scrollTo(0,0);
+}
+$("#tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTab(b.dataset.tab); });
+function renderChips(){
+  const owned = ownedCount();
+  const first = ui.tab==="coll" ? "" :
+    `<button class="chip" data-m="1" aria-pressed="${ui.missingOnly}">Manquantes seulement · ${TOTAL-owned}</button>`;
+  const eraChips = [["", "Toutes les séries"], ...ERAS.map(e => [e, e])];
+  $("#chips").innerHTML = first + eraChips.map(([k,l],i) =>
+    `<button class="chip${i===0&&first?" sep":""}" data-e="${esc(k)}" aria-pressed="${k ? ui.eras.includes(k) : !ui.eras.length}">${esc(l)}</button>`).join("");
+}
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if(!b) return;
+  if (b.dataset.m) ui.missingOnly = !ui.missingOnly;
+  else {
+    const k = b.dataset.e;
+    if (!k) ui.eras = [];
+    else {
+      ui.eras = ui.eras.includes(k) ? ui.eras.filter(x=>x!==k) : [...ui.eras, k];
+      if (ui.eras.length === ERAS.length) ui.eras = [];
+    }
+  }
+  save(UKEY, ui); renderChips(); renderList();
+});
+$("#sort").value = ui.sort;
+$("#sort").addEventListener("change", e => { ui.sort = e.target.value; save(UKEY, ui); renderList(); });
+let qt; $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(renderList, 150); });
+
+function filtered(){
+  const q = norm($("#q").value.trim());
+  const eras = ui.eras.length ? new Set(ui.eras) : null;
+  let arr = C.filter(c => {
+    if (ui.tab==="coll" && !coll.owned[c.id]) return false;
+    if (ui.tab!=="coll" && ui.missingOnly && coll.owned[c.id]) return false;
+    if (eras && !eras.has(c.era)) return false;
+    if (q) return q.split(/\s+/).every(w => c.key.includes(w));
+    return true;
+  });
+  if (ui.sort==="name") arr.sort((a,b)=>a.name.localeCompare(b.name,"fr") || a.i-b.i);
+  if (ui.sort==="asc"||ui.sort==="desc"){
+    const s = ui.sort==="asc"?1:-1;
+    arr.sort((a,b)=>{ const x=priceOf(a), y=priceOf(b); if(x==null) return 1; if(y==null) return -1; return (x-y)*s; });
+  }
+  return arr;
+}
+
+/* ---------- binder ---------- */
+function pocketHTML(c){
+  const own = !!coll.owned[c.id], p = priceOf(c);
+  return `<button class="pocket${own?" own":""}" data-id="${esc(c.id)}" aria-pressed="${own}" aria-label="${esc(c.name)}, ${esc(c.set)}">
+    ${c.img ? `<img class="cimg" loading="lazy" decoding="async" src="${thumb(c)}" alt="">` : `<span class="noimg">${esc(c.name)}<br>${esc(c.set)}<br>(pas de visuel)</span>`}
+    <span class="no">${esc(numLabel(c))}</span>
+    <span class="lbl"><span class="nm">${esc(c.name)}</span><span class="pr">${p==null?"pas de prix":eur(p)}</span></span>
+  </button>`;
+}
+function pageOf(c){ return Math.floor(c.i/PER_PAGE)+1; }
+function pageCount(k){
+  const a=(k-1)*PER_PAGE, b=Math.min(k*PER_PAGE,TOTAL); let own=0;
+  for(let i=a;i<b;i++) if(coll.owned[C[i].id]) own++;
+  const sets = [...new Set(C.slice(a,b).map(c=>c.date.slice(0,4)))];
+  const yrs = sets.length>1 ? `${sets[0]}–${sets[sets.length-1]}` : sets[0];
+  return `${yrs} · ${own===b-a?`<em>complète</em>`:`${own}/${b-a}`}`;
+}
+function renderList(){
+  const arr = filtered(), el = $("#list");
+  if (!arr.length){
+    el.innerHTML = ui.tab==="coll" && !ownedCount()
+      ? `<p class="empty">Votre collection est vide.<br>Ouvrez l'onglet Cartes et touchez celles que vous possédez.</p>`
+      : `<p class="empty">Aucune carte ne correspond à cette recherche.</p>`;
+    return;
+  }
+  if (ui.tab==="prix"){ el.innerHTML = `<div class="plist">${arr.map(prowHTML).join("")}</div>`; return; }
+  if (ui.sort !== "date"){ el.innerHTML = `<div class="flat">${arr.map(pocketHTML).join("")}</div>`; return; }
+  const pages = new Map();
+  for (const c of arr){ const k = pageOf(c); if(!pages.has(k)) pages.set(k, []); pages.get(k).push(c); }
+  let h = "";
+  for (const [k, cs] of pages)
+    h += `<section class="bpage" data-pg="${k}"><h2>Page ${k} <span>${pageCount(k)}</span></h2><div class="gridpg">${cs.map(pocketHTML).join("")}</div></section>`;
+  el.innerHTML = `<div class="pages">${h}</div>`;
+}
+function refreshOne(c){
+  renderStats(); renderChips();
+  const sel = `[data-id="${CSS.escape(c.id)}"]`;
+  const old = document.querySelector(`.pocket${sel}`);
+  if (old){
+    if (ui.tab==="coll" && !coll.owned[c.id]) { renderList(); return; }
+    const t = document.createElement("div"); t.innerHTML = pocketHTML(c);
+    const nu = t.firstElementChild; old.replaceWith(nu); nu.classList.add("flash");
+  }
+  const pg = document.querySelector(`.bpage[data-pg="${pageOf(c)}"] h2 span`);
+  if (pg) pg.innerHTML = pageCount(pageOf(c));
+  const pr = document.querySelector(`.prow${sel}`);
+  if (pr) pr.outerHTML = prowHTML(c);
+}
+function setOwned(c, on){
+  if (on) coll.owned[c.id] = {d: coll.owned[c.id]?.d || today()};
+  else delete coll.owned[c.id];
+  persist(); refreshOne(c);
+}
+
+/* ---------- prices tab ---------- */
+function prowHTML(c){
+  const own = coll.owned[c.id];
+  return `<div class="prow${own?" own":""}" data-id="${esc(c.id)}">
+    <button>
+      ${c.img?`<img loading="lazy" src="${thumb(c)}" alt="">`:`<img alt="">`}
+      <span class="t"><b>${esc(c.name)}</b><small>${esc(c.set)} · ${esc(numLabel(c))}${own?` · <i>possédée</i>`:""}</small></span>
+      <span class="r">${eur(priceOf(c))}<small>${esc(c.r||"")}</small></span>
+    </button>
+  </div>`;
+}
+
+/* ---------- list clicks (tap toggles, long-press opens) ---------- */
+let pressT = 0, pressed = null;
+$("#list").addEventListener("pointerdown", e => {
+  const b = e.target.closest(".pocket"); if(!b || ui.tab!=="dex") return;
+  pressed = null;
+  clearTimeout(pressT);
+  pressT = setTimeout(() => { pressed = b.dataset.id; openDetail(BY_ID.get(pressed)); }, 500);
+});
+["pointerup","pointercancel","pointerleave","scroll"].forEach(ev => $("#list").addEventListener(ev, () => clearTimeout(pressT), {passive:true}));
+window.addEventListener("scroll", () => clearTimeout(pressT), {passive:true});
+$("#list").addEventListener("contextmenu", e => { if (e.target.closest(".pocket")) e.preventDefault(); });
+$("#list").addEventListener("click", e => {
+  const row = e.target.closest(".prow>button");
+  if (row){ openDetail(BY_ID.get(row.parentElement.dataset.id)); return; }
+  const b = e.target.closest(".pocket"); if(!b) return;
+  const c = BY_ID.get(b.dataset.id);
+  if (pressed === c.id){ pressed = null; return; } // long-press already opened the sheet
+  if (ui.tab==="dex"){ const on = !coll.owned[c.id]; setOwned(c, on); toast(on ? `${c.name} (${c.set}) ajoutée ✓` : `${c.name} retirée de la collection`); }
+  else openDetail(c);
+});
+
+/* ---------- sheet ---------- */
+let current = null;
+function openSheet(html){
+  $("#sheetBody").innerHTML = html;
+  $("#scrim").hidden = false; $("#sheet").hidden = false;
+  requestAnimationFrame(()=>{ $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); });
+  $("#sheet").scrollTop = 0; document.body.style.overflow = "hidden";
+}
+function closeSheet(){
+  current = null;
+  $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); document.body.style.overflow = "";
+  setTimeout(()=>{ if(!$("#sheet").classList.contains("on")){ $("#scrim").hidden = true; $("#sheet").hidden = true; } }, 260);
+}
+$("#scrim").addEventListener("click", closeSheet);
+$("#closeBtn").addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key==="Escape") closeSheet(); });
+
+function detailHTML(c){
+  const o = coll.owned[c.id], pg = pageOf(c), slot = c.i%PER_PAGE+1;
+  const cm = `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name+" "+c.set)}`;
+  const langTag = c.img && c.lang!=="fr" ? `<span class="tag">visuel non FR</span>` : "";
+  return `<div class="cardhero">
+      <div class="big">${c.img?`<img src="${c.img}" alt="${esc(c.name)}">`:`<span>Pas de visuel disponible pour cette carte</span>`}</div>
+      <div>
+        <h3 id="sheetTitle">${esc(c.name)}</h3>
+        <dl class="facts">
+          <dt>Série</dt><dd>${esc(c.set)}${langTag}</dd>
+          <dt>Bloc</dt><dd>${esc(c.serie||"—")}</dd>
+          <dt>Numéro</dt><dd>${esc(numLabel(c))}</dd>
+          <dt>Rareté</dt><dd>${esc(c.r||"—")}</dd>
+          <dt>Sortie</dt><dd>${fdate(c.date)}</dd>
+          ${c.dex?`<dt>Pokédex</dt><dd>#${String(c.dex).padStart(3,"0")}</dd>`:""}
+          <dt>Classeur</dt><dd>page ${pg}, case ${slot}</dd>
+          ${o?`<dt>Ajoutée le</dt><dd>${new Date(o.d).toLocaleDateString("fr-FR")}</dd>`:""}
+        </dl>
+      </div>
+    </div>
+    <button class="ownbtn${o?" is":""}" id="ownBtn">${o?"✓ Dans ma collection · retirer":"Ajouter à ma collection"}</button>
+    <div class="pricebox">
+      <div><div class="lbl">Prix tendance</div><div class="big lmin">${eur(priceOf(c))}</div></div>
+      <a class="link" href="${cm}" target="_blank" rel="noopener">Chercher sur Cardmarket ↗</a>
+    </div>
+    <div class="status lstatus">Prix Cardmarket du ${lastUpdate(c)} · <button class="link" data-refresh="1">Actualiser</button></div>`;
+}
+function openDetail(c){
+  current = c; openSheet(detailHTML(c));
+  if (!live[c.id] || Date.now()-live[c.id].at > LIVE_TTL) fetchLive(c);
+}
+function rerenderDetail(){
+  if (!current) return;
+  const st = $("#sheet").scrollTop; $("#sheetBody").innerHTML = detailHTML(current); $("#sheet").scrollTop = st;
+}
+$("#sheetBody").addEventListener("click", e => {
+  if (!current) return;
+  if (e.target.closest("[data-refresh]")){ fetchLive(current, true); return; }
+  if (e.target.closest("#ownBtn")){ setOwned(current, !coll.owned[current.id]); rerenderDetail(); }
+});
+
+/* ---------- live price (TCGdex → Cardmarket EUR) ---------- */
+async function getJSON(url, tries=3){
+  for (let i=0;;i++){
+    try { const r = await fetch(url); if(!r.ok) throw new Error(r.status); return await r.json(); }
+    catch(e){ if (i>=tries-1) throw e; await new Promise(r=>setTimeout(r, 600*(i+1))); }
+  }
+}
+function livePrice(d){
+  let cm = d?.pricing?.cardmarket;
+  if (!cm) for (const v of d?.variants_detailed || []) { cm = v?.pricing?.cardmarket; if (cm) break; }
+  if (!cm) return null;
+  const v = cm.trend || cm["trend-holo"] || cm.avg || cm.low || null;
+  return v ? Math.round(v*100)/100 : null;
+}
+const inflight = new Set();
+async function fetchLive(c, manual){
+  if (inflight.has(c.id)) return;
+  inflight.add(c.id);
+  const setStatus = h => { if (current===c) $$(".lstatus").forEach(el => el.innerHTML = h); };
+  setStatus("Mise à jour du prix…");
+  try {
+    const d = await getJSON(`${API}/cards/${encodeURIComponent(c.id)}`);
+    live[c.id] = {at:Date.now(), p: livePrice(d) ?? c.p};
+    if (!save(LKEY, live)) { live = {[c.id]: live[c.id]}; save(LKEY, live); }
+    if (current===c) $(".lmin").textContent = eur(priceOf(c));
+    refreshOne(c);
+    setStatus(`Prix Cardmarket du ${lastUpdate(c)} · <button class="link" data-refresh="1">Actualiser</button>`);
+    if (manual) toast("Prix à jour");
+  } catch {
+    setStatus(`Pas de connexion à TCGdex : prix du relevé affiché. <button class="link" data-refresh="1">Réessayer</button>`);
+  } finally { inflight.delete(c.id); }
+}
+
+/* ---------- backup / menu ---------- */
+function exportText(){ return JSON.stringify({app:"komiya", v:1, date:today(), owned:coll.owned}); }
+function openMenu(){
+  current = null;
+  openSheet(`<div class="panel">
+    <h3>Sauvegarde</h3>
+    <p>Votre collection est enregistrée sur ce téléphone, dans ce navigateur. Faites une copie de temps en temps, et avant de changer de téléphone.</p>
+    <div class="btnrow"><button class="btn" id="expFile">Télécharger la sauvegarde</button><button class="btn" id="expCopy">Copier le texte</button></div>
+    <h4>Restaurer</h4>
+    <p>Choisissez un fichier de sauvegarde ou collez son texte.</p>
+    <div class="btnrow"><label class="btn" style="display:inline-flex;align-items:center">Choisir un fichier<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
+    <textarea id="impText" placeholder='{"app":"komiya",…}' style="margin-top:8px"></textarea>
+    <div class="btnrow" style="margin-top:8px"><button class="btn" id="impGo">Restaurer depuis le texte</button></div>
+    <h4>Installer sur l'iPhone</h4>
+    <p>Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre ensuite en plein écran.</p>
+    <h4>Les cartes</h4>
+    <p>${TOTAL} cartes françaises illustrées par Tomokazu Komiya, d'après TCGdex (hors Pokémon TCG Pocket), rangées par date de sortie. Quand le visuel français manque, l'app montre celui d'une autre langue.</p>
+    <h4>Prix</h4>
+    <p>Prix « tendance » Cardmarket en euros, fournis par l'API gratuite TCGdex. Les listes utilisent un relevé du ${new Date(SNAP.date).toLocaleDateString("fr-FR")} ; une carte se met à jour en direct quand vous ouvrez sa fiche.</p>
+    <h4>Tout effacer</h4>
+    <div class="btnrow"><button class="btn danger" id="resetBtn">Effacer ma collection</button></div>
+  </div>`);
+}
+$("#menuBtn").addEventListener("click", openMenu);
+function importData(txt){
+  try {
+    const d = JSON.parse(txt); if (!d || typeof d.owned!=="object") throw 0;
+    const owned = {}; for (const [k,v] of Object.entries(d.owned)) if (BY_ID.has(k)) owned[k] = {d:v?.d||today()};
+    coll.owned = owned; persist(); renderAll(); closeSheet(); toast(`${Object.keys(owned).length} cartes restaurées`);
+  } catch { toast("Ce texte n'est pas une sauvegarde valide"); }
+}
+let resetArmed = 0;
+$("#sheetBody").addEventListener("click", async e => {
+  const id = e.target.id;
+  if (id==="expFile"){
+    const blob = new Blob([exportText()], {type:"application/json"}); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `komiya-collection-${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  }
+  if (id==="expCopy"){
+    try { await navigator.clipboard.writeText(exportText()); toast("Sauvegarde copiée"); }
+    catch { const t=$("#impText"); t.value = exportText(); t.select(); toast("Texte sélectionné : copiez-le"); }
+  }
+  if (id==="impGo") importData($("#impText").value);
+  if (id==="resetBtn"){
+    if (Date.now()-resetArmed < 4000){ coll.owned = {}; persist(); renderAll(); closeSheet(); toast("Collection effacée"); }
+    else { resetArmed = Date.now(); e.target.textContent = "Touchez encore pour confirmer"; setTimeout(()=>{ if(e.target.isConnected) e.target.textContent="Effacer ma collection"; },4000); }
+  }
+});
+$("#sheetBody").addEventListener("change", e => {
+  if (e.target.id==="impFile" && e.target.files[0]){ const r = new FileReader(); r.onload = () => importData(r.result); r.readAsText(e.target.files[0]); }
+});
+
+/* ---------- misc ---------- */
+let tt; function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("on"),1800); }
+function makeIcon(){ // home-screen icon: a binder pocket holding a card with a brush stroke
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d");
+    x.fillStyle="#161E36"; x.fillRect(0,0,180,180);
+    x.fillStyle="#F1C232"; x.beginPath(); x.roundRect(38,22,104,136,12); x.fill();
+    x.fillStyle="#fff"; x.beginPath(); x.roundRect(48,32,84,116,6); x.fill();
+    x.strokeStyle="#D2463C"; x.lineWidth=12; x.lineCap="round"; x.beginPath(); x.moveTo(64,112); x.quadraticCurveTo(90,50,118,70); x.stroke();
+    x.fillStyle="#161E36"; x.font="800 30px system-ui"; x.textAlign="center"; x.fillText("TK",90,140);
+    $("#touchIcon").href = c.toDataURL("image/png");
+  } catch {}
+}
+function renderAll(){ renderStats(); renderChips(); renderList(); }
+renderStats(); setTab(ui.tab); makeIcon();
+$("#sub").textContent = `Les cartes illustrées par Tomokazu Komiya · prix Cardmarket`;
+</script>
+</body>
+</html>
