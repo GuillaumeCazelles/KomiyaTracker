@@ -23,6 +23,8 @@
 .pocket .noimg{position:absolute;inset:0;display:grid;place-items:center;padding:6px;font:600 10px/1.2 var(--f-body);color:var(--muted)}
 .pocket .lbl{position:relative;width:100%;padding:12px 4px 4px;background:linear-gradient(transparent,color-mix(in srgb,var(--page) 92%,transparent) 45%);display:flex;flex-direction:column;gap:2px}
 .pocket .no{position:absolute;top:4px;left:4px;z-index:1;background:color-mix(in srgb,var(--page) 85%,transparent);border-radius:5px;padding:2px 4px;font-size:9px}
+.pocket .ed{position:absolute;top:4px;right:4px;z-index:1;background:var(--ink);color:var(--bg);border-radius:5px;padding:2px 4px;font:700 9px/1 var(--f-mono)}
+.pocket.own .ed{right:24px}
 .pocket.own{padding:0;border-width:3px;background:var(--pocket)}
 .pocket.own img.cimg{filter:none!important;opacity:1}
 .pocket.own .lbl{background:linear-gradient(transparent,color-mix(in srgb,var(--frame) 30%,var(--page)) 45%)}
@@ -58,7 +60,7 @@
     </div>
     <div class="tools">
       <div class="search">
-        <input id="q" type="search" placeholder="Pokémon, série ou numéro…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une carte">
+        <input id="q" type="search" placeholder="Pokémon, série, numéro, « jp »…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une carte">
         <select id="sort" aria-label="Trier">
           <option value="date">Date de sortie</option>
           <option value="asc">Prix ↑</option>
@@ -101,25 +103,27 @@ const eur = v => v == null ? "—" : v.toLocaleString("fr-FR", {style:"currency"
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today = () => new Date().toISOString().slice(0,10);
-const fdate = d => d ? new Date(d).toLocaleDateString("fr-FR",{month:"long",year:"numeric"}) : "date inconnue";
+const fdate = d => !d ? "date inconnue" : d.length===4 ? d : new Date(d.length===7 ? d+"-01" : d).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
 
 /* Eras used as filter chips, in release order. */
 const ERA_OF = {"Base":"Wizards","Neo":"Wizards","e-cards":"Wizards","EX":"EX","POP":"EX","Kits du dresseur":"EX",
   "Diamant & Perle":"DP & Platine","Platine":"DP & Platine","HeartGold SoulSilver":"HGSS","Noir & Blanc":"Noir & Blanc",
   "XY":"XY","Soleil et Lune":"Soleil & Lune","Épée et Bouclier":"Épée & Bouclier","Écarlate et Violet":"Écarlate & Violet",
-  "Méga-Évolution":"Méga-Évolution","Collection McDonald's":"McDonald's"};
+  "Méga-Évolution":"Méga-Évolution","Collection McDonald's":"McDonald's",
+  "E-Card":"Wizards","Platinum":"DP & Platine","Black & White":"Noir & Blanc","Exclusivités japonaises":"Japon"};
+const ED_LABEL = {jp:"Exclusivité japonaise", en:"Pas de version FR répertoriée"};
 
 /* ---------- data ---------- */
 const C = SNAP.cards.map((c, i) => {
   const s = SNAP.sets[c.s];
   return Object.assign({}, c, {i, set:s.name, serie:s.serie, date:s.date, total:s.total,
     era: ERA_OF[s.serie] || s.serie || "Autres",
-    key: norm(`${c.name} ${s.name} ${s.serie} ${c.n} ${c.n}/${s.total||""}`)});
+    key: norm(`${c.name} ${s.name} ${s.serie} ${c.n} ${c.n}/${s.total||""} ${c.ed||""}`)});
 });
 const BY_ID = new Map(C.map(c => [c.id, c]));
-const ERAS = [...new Set(C.map(c => c.era))];
+const ERAS = [...new Set(C.map(c => c.era))].sort((a,b) => (a==="Japon") - (b==="Japon")); // Japan-only chip last
 const TOTAL = C.length;
-const thumb = c => c.img.replace("/high.webp","/low.webp").replace("_hires.png",".png");
+const thumb = c => c.img.replace("/high.webp","/low.webp").replace("_hires.png",".png"); // Bulbapedia images stay full size: small originals have no thumbnail
 const numLabel = c => c.total && /^\d+$/.test(c.n) ? `${c.n}/${c.total}` : c.n;
 
 /* ---------- storage ---------- */
@@ -218,8 +222,8 @@ function filtered(){
 function pocketHTML(c){
   const own = !!coll.owned[c.id], p = priceOf(c);
   return `<button class="pocket${own?" own":""}" data-id="${esc(c.id)}" aria-pressed="${own}" aria-label="${esc(c.name)}, ${esc(c.set)}">
-    ${c.img ? `<img class="cimg" loading="lazy" decoding="async" src="${thumb(c)}" alt="">` : `<span class="noimg">${esc(c.name)}<br>${esc(c.set)}<br>(pas de visuel)</span>`}
-    <span class="no">${esc(numLabel(c))}</span>
+    ${c.img ? `<img class="cimg" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${thumb(c)}" alt="">` : `<span class="noimg">${esc(c.name)}<br>${esc(c.set)}<br>(pas de visuel)</span>`}
+    <span class="no">${esc(numLabel(c))}</span>${c.ed?`<span class="ed">${c.ed.toUpperCase()}</span>`:""}
     <span class="lbl"><span class="nm">${esc(c.name)}</span><span class="pr">${p==null?"pas de prix":eur(p)}</span></span>
   </button>`;
 }
@@ -273,7 +277,7 @@ function prowHTML(c){
   const own = coll.owned[c.id];
   return `<div class="prow${own?" own":""}" data-id="${esc(c.id)}">
     <button>
-      ${c.img?`<img loading="lazy" src="${thumb(c)}" alt="">`:`<img alt="">`}
+      ${c.img?`<img loading="lazy" referrerpolicy="no-referrer" src="${thumb(c)}" alt="">`:`<img alt="">`}
       <span class="t"><b>${esc(c.name)}</b><small>${esc(c.set)} · ${esc(numLabel(c))}${own?` · <i>possédée</i>`:""}</small></span>
       <span class="r">${eur(priceOf(c))}<small>${esc(c.r||"")}</small></span>
     </button>
@@ -321,9 +325,9 @@ document.addEventListener("keydown", e => { if (e.key==="Escape") closeSheet(); 
 function detailHTML(c){
   const o = coll.owned[c.id], pg = pageOf(c), slot = c.i%PER_PAGE+1;
   const cm = `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name+" "+c.set)}`;
-  const langTag = c.img && c.lang!=="fr" ? `<span class="tag">visuel non FR</span>` : "";
+  const langTag = c.ed ? `<span class="tag">${ED_LABEL[c.ed]}</span>` : c.img && c.lang!=="fr" ? `<span class="tag">visuel non FR</span>` : "";
   return `<div class="cardhero">
-      <div class="big">${c.img?`<img src="${c.img}" alt="${esc(c.name)}">`:`<span>Pas de visuel disponible pour cette carte</span>`}</div>
+      <div class="big">${c.img?`<img referrerpolicy="no-referrer" src="${c.img}" alt="${esc(c.name)}">`:`<span>Pas de visuel disponible pour cette carte</span>`}</div>
       <div>
         <h3 id="sheetTitle">${esc(c.name)}</h3>
         <dl class="facts">
@@ -343,11 +347,12 @@ function detailHTML(c){
       <div><div class="lbl">Prix tendance</div><div class="big lmin">${eur(priceOf(c))}</div></div>
       <a class="link" href="${cm}" target="_blank" rel="noopener">Chercher sur Cardmarket ↗</a>
     </div>
-    <div class="status lstatus">Prix Cardmarket du ${lastUpdate(c)} · <button class="link" data-refresh="1">Actualiser</button></div>`;
+    ${c.ed==="jp" ? `<div class="status">Carte japonaise : pas de prix suivi par TCGdex.</div>`
+      : `<div class="status lstatus">Prix Cardmarket du ${lastUpdate(c)} · <button class="link" data-refresh="1">Actualiser</button></div>`}`;
 }
 function openDetail(c){
   current = c; openSheet(detailHTML(c));
-  if (!live[c.id] || Date.now()-live[c.id].at > LIVE_TTL) fetchLive(c);
+  if (c.ed!=="jp" && (!live[c.id] || Date.now()-live[c.id].at > LIVE_TTL)) fetchLive(c);
 }
 function rerenderDetail(){
   if (!current) return;
@@ -380,7 +385,7 @@ async function fetchLive(c, manual){
   const setStatus = h => { if (current===c) $$(".lstatus").forEach(el => el.innerHTML = h); };
   setStatus("Mise à jour du prix…");
   try {
-    const d = await getJSON(`${API}/cards/${encodeURIComponent(c.id)}`);
+    const d = await getJSON(`${c.ed==="en" ? API.replace("/fr","/en") : API}/cards/${encodeURIComponent(c.id)}`);
     live[c.id] = {at:Date.now(), p: livePrice(d) ?? c.p};
     if (!save(LKEY, live)) { live = {[c.id]: live[c.id]}; save(LKEY, live); }
     if (current===c) $(".lmin").textContent = eur(priceOf(c));
@@ -408,7 +413,7 @@ function openMenu(){
     <h4>Installer sur l'iPhone</h4>
     <p>Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre ensuite en plein écran.</p>
     <h4>Les cartes</h4>
-    <p>${TOTAL} cartes françaises illustrées par Tomokazu Komiya, d'après TCGdex (hors Pokémon TCG Pocket), rangées par date de sortie. Quand le visuel français manque, l'app montre celui d'une autre langue.</p>
+    <p>${TOTAL} cartes illustrées par Tomokazu Komiya, rangées par date de sortie (hors Pokémon TCG Pocket) : les cartes françaises de TCGdex, complétées avec Bulbapedia. Le badge <b>EN</b> marque les cartes sans version française répertoriée, le badge <b>JP</b> les exclusivités japonaises (visuels Bulbapedia, sans prix). Quand le visuel français manque, l'app montre celui d'une autre langue.</p>
     <h4>Prix</h4>
     <p>Prix « tendance » Cardmarket en euros, fournis par l'API gratuite TCGdex. Les listes utilisent un relevé du ${new Date(SNAP.date).toLocaleDateString("fr-FR")} ; une carte se met à jour en direct quand vous ouvrez sa fiche.</p>
     <h4>Tout effacer</h4>
